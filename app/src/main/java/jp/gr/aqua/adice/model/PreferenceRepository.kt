@@ -66,6 +66,10 @@ class PreferenceRepository {
         )
     }
 
+    fun setNormalize(normalize: Boolean) {
+        sp.edit().putBoolean(KEY_NORMALIZE_SEARCH, normalize).apply()
+    }
+
     fun getDics(): String {
         return sp.getString(KEY_DICS, "")!!
     }
@@ -78,6 +82,17 @@ class PreferenceRepository {
     fun getDicName(name:String): String? {
         val dicsp = dictionaryPreference(name)
         return dicsp.getString(KEY_DICNAME, name)
+    }
+
+    fun updateDictionarySettings(name: String, settings: DictionarySettings) {
+        val dicsp = dictionaryPreference(name)
+        dicsp.edit().apply {
+            putString(KEY_DICNAME, settings.dicname)
+            putBoolean(KEY_ENGLISH, settings.english)
+            putBoolean(KEY_USE, settings.use)
+            putString(KEY_RESULTNUM, settings.resultNum.toString())
+            apply()
+        }
     }
 
     fun removeDic(name : String){

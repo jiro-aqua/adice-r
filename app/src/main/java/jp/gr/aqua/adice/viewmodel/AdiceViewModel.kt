@@ -2,61 +2,84 @@ package jp.gr.aqua.adice.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import jp.gr.aqua.adice.model.ResultModel
 import jp.gr.aqua.adice.model.SearchRepository
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-@InternalCoroutinesApi
-class AdiceViewModel(application: Application): AndroidViewModel(application)
-{
+class AdiceViewModel(application: Application) : AndroidViewModel(application) {
     private val searchRepository = SearchRepository()
 
-    val searchWord : MutableLiveData<String> = MutableLiveData()
-    val resultData : MutableLiveData<ResultData> = MutableLiveData()
-
-    data class ResultData(
-            val result: List<ResultModel>,
-            val resetScroll : Boolean,
-            val loseFocus : Boolean
+    data class MainUiState(
+        val searchWord: String = "",
+        val results: List<ResultModel> = emptyList(),
+        val resetScroll: Boolean = false,
+        val loseFocus: Boolean = false
     )
 
-    init
-    {
-        viewModelScope.launch(Dispatchers.IO){
+    private val _uiState = MutableStateFlow(MainUiState())
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
             searchRepository.initialize()
         }
     }
 
-    fun startPage(){
+    fun startPage() {
         viewModelScope.launch(Dispatchers.IO) {
-            searchRepository.startPage().let {
-                resultData.postValue(ResultData(it, true, false))
+            searchRepository.startPage().let { results ->
+                _uiState.value = _uiState.value.copy(
+                    results = results,
+                    resetScroll = true,
+                    loseFocus = false
+                )
             }
         }
     }
 
-    fun search(text:String, loseFocus : Boolean = false){
+    fun search(text: String, loseFocus: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
-            searchWord.postValue(text)
-            searchRepository.search(text)?.let{
-                resultData.postValue(ResultData(it, true, loseFocus))
+            _uiState.value = _uiState.value.copy(searchWord = text)
+            searchRepository.search(text)?.let { results ->
+                _uiState.value = _uiState.value.copy(
+                    results = results,
+                    resetScroll = true,
+                    loseFocus = loseFocus
+                )
             }
         }
     }
 
-    fun more(position :Int){
+    fun updateSearchWord(text: String) {
+        _uiState.value = _uiState.value.copy(searchWord = text)
+    }
+
+    fun more(position: Int) {
         viewModelScope.launch(Dispatchers.IO) {
-            searchRepository.more(resultData.value?.result!!, position)?.let{
-                resultData.postValue(ResultData(it, false, false))
+            searchRepository.more(_uiState.value.results, position)?.let { results ->
+                _uiState.value = _uiState.value.copy(
+                    results = results,
+                    resetScroll = false,
+                    loseFocus = false
+                )
             }
         }
+    }
+
+    fun clearScrollFlag() {
+        _uiState.value = _uiState.value.copy(resetScroll = false)
+    }
+
+    fun clearFocusFlag() {
+        _uiState.value = _uiState.value.copy(loseFocus = false)
     }
 
     fun onResume() = searchRepository.applySettings()
     fun pushHistory() = searchRepository.pushHistory()
-    fun popHistory() : CharSequence? = searchRepository.popHistory()
+    fun popHistory(): CharSequence? = searchRepository.popHistory()
 }

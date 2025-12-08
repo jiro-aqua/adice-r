@@ -8,15 +8,14 @@ import jp.gr.aqua.adice.R
 import jp.sblo.pandora.dice.DiceFactory
 import jp.sblo.pandora.dice.IdicInfo
 import jp.sblo.pandora.dice.IdicResult
-import kotlinx.coroutines.*
-import kotlinx.coroutines.NonCancellable.isActive
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.*
 import kotlin.collections.ArrayList
 import kotlin.collections.set
-import kotlin.coroutines.CoroutineContext
 
-@InternalCoroutinesApi
 class SearchRepository {
     private var mInitialized = false
 
