@@ -1,5 +1,6 @@
 package jp.gr.aqua.adice.fragment
 
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -45,23 +46,16 @@ class AdiceFragment : Fragment()
 
         val dicAdapter = ResultView.ResultAdapter(resultData, resultClickListener)
 
-        args.text.let{
-            if (it.isNotEmpty()) {
+        viewModel.searchWord.observe(this) {
+            if (binding.editSearchWord.text.toString() != it) {
                 binding.editSearchWord.setText(it)
             }
         }
-
-        viewModel.searchWord.observe(this , {
-            if ( binding.editSearchWord.text.toString() != it ) {
-                binding.editSearchWord.setText(it)
-            }
-        })
-        viewModel.resultData.observe(this, {
-            results->
+        viewModel.resultData.observe(this) { results ->
             resultData.clear()
-            results.result.mapTo(resultData){ it }
+            results.result.mapTo(resultData) { it }
             dicAdapter.notifyDataSetChanged()
-            if ( results.resetScroll ){
+            if (results.resetScroll) {
                 binding.dicView.scrollToPosition(0)
             }
             if (results.loseFocus) {
@@ -74,7 +68,7 @@ class AdiceFragment : Fragment()
                     }
                 }
             }
-        })
+        }
         setFragmentResultListener("linkClicked") { _, bundle ->
             val link = bundle.getString("link")
             link?.let{
@@ -139,8 +133,16 @@ class AdiceFragment : Fragment()
     override fun onResume() {
         super.onResume()
         viewModel.onResume()
+
+        args.text.let{
+            if (it.isNotEmpty()) {
+                binding.editSearchWord.setText(it)
+            }
+        }
+
         val text = binding.editSearchWord.text.toString()
         viewModel.search(text,loseFocus = true)
+
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
@@ -221,6 +223,10 @@ class AdiceFragment : Fragment()
 
     private fun finish()
     {
-        requireActivity().finish()
+        if ( Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ){
+            requireActivity().moveTaskToBack(false)
+        }else {
+            requireActivity().finish()
+        }
     }
 }

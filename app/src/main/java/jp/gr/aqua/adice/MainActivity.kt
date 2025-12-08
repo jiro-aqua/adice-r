@@ -3,6 +3,8 @@ package jp.gr.aqua.adice
 import android.app.SearchManager
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.KeyEvent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.findNavController
 import androidx.navigation.ui.setupActionBarWithNavController
@@ -22,7 +24,7 @@ class MainActivity : AppCompatActivity() {
         setupActionBarWithNavController(navController)
 
         if ( savedInstanceState == null ) {
-            val text = getWordFromIntent()
+            val text = getWordFromIntent(intent)
             val args = Bundle().apply { putString("text", text) }
             navController.navigate(R.id.adiceFragment, args)
         }
@@ -30,11 +32,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp() = findNavController(R.id.nav_host_fragment).navigateUp()
 
-    private fun getWordFromIntent() : String
+    private fun getWordFromIntent(intent : Intent?) : String
     {
         // intentからのデータ取得
         intent?.let{
-            intent->
             // intentからのデータ取得
             when( intent.action ){
                 Intent.ACTION_SEND->intent.extras?.getString(Intent.EXTRA_TEXT)
@@ -52,5 +53,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return ""
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+        val newKeyEvent =
+            if (event != null && event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                KeyEvent(event.action, KeyEvent.KEYCODE_BACK)
+            } else {
+                event
+            }
+        return super.dispatchKeyEvent(newKeyEvent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        val text = getWordFromIntent(intent)
+        val args = Bundle().apply { putString("text", text) }
+        Log.d("====","onNewIntent $args")
+        val navController = findNavController(R.id.nav_host_fragment)
+        navController.navigate(R.id.adiceFragment, args)
     }
 }

@@ -148,7 +148,7 @@ class PreferencesGeneralFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private class OpenDocument : ActivityResultContract<Array<String>, Uri>() {
+    private class OpenDocument : ActivityResultContract<Array<String>, Uri?>() {
 
         @CallSuper
         override fun createIntent(context: Context, input: Array<String>): Intent {
@@ -157,7 +157,7 @@ class PreferencesGeneralFragment : PreferenceFragmentCompat() {
         }
 
         override fun getSynchronousResult(context: Context,
-                                          input: Array<String>): SynchronousResult<Uri>? {
+                                          input: Array<String>): SynchronousResult<Uri?>? {
             return null
         }
 
