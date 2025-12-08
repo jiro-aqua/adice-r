@@ -54,7 +54,7 @@ class DownloadRepository {
             while (ret == null ) {
                 val ze = zis.nextEntry?:break
                 val name = ze.name
-                if (name.toLowerCase(locale = Locale.US).endsWith(".dic")) {
+                if (name.lowercase(locale = Locale.US).endsWith(".dic")) {
                     val nf = File(STORAGE.path , getName(name))
                     FileOutputStream(nf).use{
                         zis.copyTo( it )

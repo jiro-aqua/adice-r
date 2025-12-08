@@ -5,7 +5,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.view.View
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.findNavController
 import androidx.navigation.ui.setupActionBarWithNavController
 import jp.gr.aqua.adice.model.ContextModel
@@ -17,8 +21,11 @@ class MainActivity : AppCompatActivity() {
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         ContextModel.initialize(this)
         setContentView(R.layout.activity_main)
+
+        setupEdgeToEdge()
 
         val navController = findNavController(R.id.nav_host_fragment)
         setupActionBarWithNavController(navController)
@@ -31,6 +38,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp() = findNavController(R.id.nav_host_fragment).navigateUp()
+
+    private fun setupEdgeToEdge() {
+        val statusBarSpacer = findViewById<View>(R.id.statusBarSpacer)
+        val navigationBarSpacer = findViewById<View>(R.id.navigationBarSpacer)
+
+        val actionBarHeight = run {
+            val typedArray = theme.obtainStyledAttributes(intArrayOf(android.R.attr.actionBarSize))
+            val height = typedArray.getDimensionPixelSize(0, 0)
+            typedArray.recycle()
+            height
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+
+            statusBarSpacer.layoutParams.height = insets.top + actionBarHeight
+            statusBarSpacer.requestLayout()
+
+            navigationBarSpacer.layoutParams.height = insets.bottom
+            navigationBarSpacer.requestLayout()
+
+            windowInsets
+        }
+    }
 
     private fun getWordFromIntent(intent : Intent?) : String
     {
@@ -55,7 +86,7 @@ class MainActivity : AppCompatActivity() {
         return ""
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val newKeyEvent =
             if (event != null && event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
                 KeyEvent(event.action, KeyEvent.KEYCODE_BACK)
@@ -65,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(newKeyEvent)
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val text = getWordFromIntent(intent)
         val args = Bundle().apply { putString("text", text) }
