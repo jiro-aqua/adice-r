@@ -7,7 +7,6 @@ import android.text.TextWatcher
 import android.util.Log
 import android.view.*
 import androidx.activity.OnBackPressedCallback
-import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
 import androidx.lifecycle.ViewModelProvider
@@ -36,8 +35,7 @@ class AdiceFragment : Fragment()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         setHasOptionsMenu(true)
-        _binding = DataBindingUtil.inflate( inflater, R.layout.fragment_adice, container, false)!!
-        binding.viewModel = viewModel
+        _binding = FragmentAdiceBinding.inflate(inflater, container, false)
         return binding.root
     }
 

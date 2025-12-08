@@ -3,18 +3,24 @@ package jp.gr.aqua.adice.view
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.util.SparseIntArray
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.util.set
-import androidx.databinding.DataBindingUtil
-import androidx.databinding.ViewDataBinding
 import androidx.recyclerview.widget.RecyclerView
-import jp.gr.aqua.adice.BR
+import androidx.viewbinding.ViewBinding
 import jp.gr.aqua.adice.R
+import jp.gr.aqua.adice.databinding.ListRowFooterBinding
+import jp.gr.aqua.adice.databinding.ListRowMoreBinding
+import jp.gr.aqua.adice.databinding.ListRowNoneBinding
+import jp.gr.aqua.adice.databinding.ListRowNoresultBinding
+import jp.gr.aqua.adice.databinding.ListRowWordBinding
 import jp.gr.aqua.adice.model.ResultModel
 import java.util.*
 
@@ -50,12 +56,7 @@ class ResultView : RecyclerView {
         return super.onTouchEvent(ev)
     }
 
-    data class ResultViewModel(val position: Int, val listener: ResultClickListener) {
-        fun onClick(view: View) = listener.onResultClicked(view , position)
-        fun onLongClick(view: View) = listener.onResultLongClicked(view , position)
-    }
-
-    class ResultHolder(val binding: ViewDataBinding) : RecyclerView.ViewHolder(binding.root)
+    class ResultHolder(val binding: ViewBinding) : RecyclerView.ViewHolder(binding.root)
 
     class ResultAdapter(private val objects: ArrayList<ResultModel>, private val listener: ResultClickListener) : RecyclerView.Adapter<ResultHolder>() {
         companion object {
@@ -68,17 +69,58 @@ class ResultView : RecyclerView {
                 LayoutResource[ResultModel.Mode.MORE.mode] = R.layout.list_row_more
                 LayoutResource[ResultModel.Mode.FOOTER.mode] = R.layout.list_row_footer
             }
+
+            private fun TextView.setItem(str: CharSequence?, tf: Typeface?, size: Int) {
+                if (str.isNullOrEmpty()) {
+                    visibility = View.GONE
+                } else {
+                    visibility = View.VISIBLE
+                    text = str
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, size.toFloat())
+                    typeface = tf
+                }
+            }
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ResultHolder {
-            val binding = DataBindingUtil.inflate<ViewDataBinding>(LayoutInflater.from(parent.context), LayoutResource[viewType], parent, false)
+            val inflater = LayoutInflater.from(parent.context)
+            val binding = when (viewType) {
+                ResultModel.Mode.WORD.mode -> ListRowWordBinding.inflate(inflater, parent, false)
+                ResultModel.Mode.NONE.mode -> ListRowNoneBinding.inflate(inflater, parent, false)
+                ResultModel.Mode.NORESULT.mode -> ListRowNoresultBinding.inflate(inflater, parent, false)
+                ResultModel.Mode.MORE.mode -> ListRowMoreBinding.inflate(inflater, parent, false)
+                ResultModel.Mode.FOOTER.mode -> ListRowFooterBinding.inflate(inflater, parent, false)
+                else -> ListRowNoneBinding.inflate(inflater, parent, false)
+            }
             return ResultHolder(binding)
         }
 
         override fun onBindViewHolder(holder: ResultHolder, position: Int) {
-            holder.binding.setVariable(BR.result, objects[position])
-            holder.binding.setVariable(BR.viewModel, ResultViewModel(position, listener))
-            holder.binding.executePendingBindings()
+            val result = objects[position]
+            val binding = holder.binding
+
+            when (binding) {
+                is ListRowWordBinding -> {
+                    binding.ListIndex.setItem(result.index, result.indexFont, result.indexSize)
+                    binding.ListPhone.setItem(result.phone, result.phoneFont, result.phoneSize)
+                    binding.ListTrans.setItem(result.trans, result.transFont, result.transSize)
+                    binding.ListSample.setItem(result.sample, result.sampleFont, result.sampleSize)
+                    binding.rootLayout.setOnClickListener { v -> listener.onResultClicked(v, position) }
+                    binding.rootLayout.setOnLongClickListener { v -> listener.onResultLongClicked(v, position) }
+                }
+                is ListRowMoreBinding -> {
+                    binding.rootLayout.setOnClickListener { v -> listener.onResultClicked(v, position) }
+                }
+                is ListRowFooterBinding -> {
+                    binding.ListIndex.setItem(result.index, result.indexFont, result.indexSize)
+                }
+                is ListRowNoneBinding -> {
+                    binding.ListIndex.setItem(result.index, result.indexFont, result.indexSize)
+                }
+                is ListRowNoresultBinding -> {
+                    // 固定テキストなので何もしない
+                }
+            }
         }
 
         override fun getItemCount(): Int = objects.size
