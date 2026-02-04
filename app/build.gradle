@@ -12,17 +12,9 @@ android {
         versionCode 1
         versionName "2025.01"
 
-        ndk {
-            abiFilters 'x86_64', 'x86', 'armeabi-v7a', 'arm64-v8a'
-        }
-        externalNativeBuild {
-            cmake {
-                arguments "-DANDROID_STL=c++_shared"
-            }
-        }
+ 
     }
 
-    ndkVersion = "21.3.6528147"
 
     buildTypes {
         debug{
@@ -34,11 +26,6 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path "src/main/cpp/CMakeLists.txt"
-        }
-    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

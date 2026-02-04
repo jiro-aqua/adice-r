@@ -229,10 +229,9 @@ public class IndexCache
 
 		int segment=0;
 
-        while( Natives.countIndexWordsNative( params , getSegmentWithoutCache(segment++,blocksize) ,  indexPtr  ) );
+        while (countIndexWords(params, getSegmentWithoutCache(segment++, blocksize), indexPtr));
 
         mSegmentData = null;
-//        while( countIndexWords( params , getSegment(segment++) ,  indexPtr  ) );
 
 		//if (i == nindex) { // エラー無しで終われば
 			indexPtr[params[0]] = params[1] + blockbits; // ターミネータを入れておく
@@ -241,7 +240,6 @@ public class IndexCache
 //		return false;
 	}
 
-/*
 	private boolean countIndexWords( int[] params , byte[] buff ,  int[]indexPtr  )
 	{
 	    int curidx = params[0];
@@ -278,6 +276,5 @@ public class IndexCache
 	        return false;
 	    }
 	}
-*/
 
 }
