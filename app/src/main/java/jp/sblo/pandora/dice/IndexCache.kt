@@ -2,8 +2,7 @@ package jp.sblo.pandora.dice
 
 import okio.FileHandle
 import java.io.IOException
-import java.lang.ref.WeakReference
-import java.util.WeakHashMap
+import java.util.LinkedHashMap
 
 class IndexCache(
     private val mFile: FileHandle,
@@ -12,7 +11,12 @@ class IndexCache(
 ) {
     private val mFix: Boolean
     private val mBlockSize: Int
-    private val mMap: WeakHashMap<Int, WeakReference<ByteArray>> = WeakHashMap()
+    private val mMap: LinkedHashMap<Int, ByteArray> =
+        object : LinkedHashMap<Int, ByteArray>(DEFAULT_CAPACITY, DEFAULT_LOAD_FACTOR, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?): Boolean {
+                return size > SEGMENT_CACHE_SIZE
+            }
+        }
     private var mFixedBuffer: ByteArray? = null
     private var mSegmentData: ByteArray? = null
 
@@ -59,8 +63,7 @@ class IndexCache(
             return mFixedBuffer
         }
 
-        val ref = mMap[segment]
-        segmentdata = ref?.get()
+        segmentdata = mMap[segment]
         if (segmentdata == null) {
             segmentdata = ByteArray(mBlockSize)
             try {
@@ -68,7 +71,7 @@ class IndexCache(
                 val remaining = mSize - segment * mBlockSize
                 val expected = if (remaining >= mBlockSize) mBlockSize else remaining
                 if (readAt(offset, segmentdata, 0, expected)) {
-                    mMap[segment] = WeakReference(segmentdata)
+                    mMap[segment] = segmentdata
                 } else {
                     return null
                 }
@@ -94,6 +97,12 @@ class IndexCache(
         } catch (_: IOException) {
             false
         }
+    }
+
+    private companion object {
+        private const val SEGMENT_CACHE_SIZE = 1024
+        private const val DEFAULT_CAPACITY = 128
+        private const val DEFAULT_LOAD_FACTOR = 0.75f
     }
 
     fun getShort(ptr: Int): Int {
