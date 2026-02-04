@@ -92,7 +92,35 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'com.ibm.icu:icu4j:76.1'
     testImplementation 'com.ibm.icu:icu4j-charset:76.1'
+    testImplementation 'com.google.code.gson:gson:2.11.0'
 }
 repositories {
     mavenCentral()
+}
+
+tasks.register("dumpDiceJson", JavaExec) {
+    group = "verification"
+    description = "Generate dice dump JSON from dictionaries."
+
+    def variant = "debug"
+    def cap = variant.capitalize()
+    dependsOn(
+            "compile${cap}Kotlin",
+            "compile${cap}JavaWithJavac",
+            "compile${cap}UnitTestKotlin",
+            "compile${cap}UnitTestJavaWithJavac"
+    )
+
+    classpath = files(
+        "$buildDir/tmp/kotlin-classes/${variant}",
+        "$buildDir/intermediates/javac/${variant}/classes",
+        "$buildDir/tmp/kotlin-classes/${variant}UnitTest",
+        "$buildDir/intermediates/javac/${variant}UnitTest/classes"
+    ) + configurations.getByName("${variant}RuntimeClasspath") +
+            configurations.getByName("${variant}UnitTestRuntimeClasspath")
+
+    mainClass = "jp.sblo.pandora.dice.DiceDumpMain"
+    if (project.hasProperty("dumpOut")) {
+        args project.property("dumpOut")
+    }
 }
