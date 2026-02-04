@@ -1,6 +1,6 @@
 package jp.sblo.pandora.dice
 
-import java.util.ArrayList
+import kotlin.collections.ArrayList
 
 internal class Result : ArrayList<Element>(), IdicResult {
     override val count: Int

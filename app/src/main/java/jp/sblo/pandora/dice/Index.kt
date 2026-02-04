@@ -5,9 +5,9 @@ import okio.FileSystem
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.util.ArrayList
-import java.util.HashMap
-import java.util.WeakHashMap
+import kotlin.collections.ArrayList
+import kotlin.collections.HashMap
+import kotlin.collections.LinkedHashMap
 
 internal class Index(
     filename: String,
@@ -51,7 +51,12 @@ internal class Index(
 
     protected var mUnicode: Boolean = unicode
     protected var mBlockCache: BlockCache = BlockCache()
-    protected var mEncodeCache: WeakHashMap<String, ByteArray> = WeakHashMap()
+    protected var mEncodeCache: LinkedHashMap<String, ByteArray> =
+        object : LinkedHashMap<String, ByteArray>(ENCODE_CACHE_CAPACITY, ENCODE_CACHE_LOAD_FACTOR, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?): Boolean {
+                return size > ENCODE_CACHE_SIZE
+            }
+        }
 
     protected var mAnalyze: AnalyzeBlock? = null
     protected var mLastIndex: Int = 0
@@ -868,6 +873,9 @@ internal class Index(
     }
 
     private companion object {
+        private const val ENCODE_CACHE_SIZE = 1024
+        private const val ENCODE_CACHE_CAPACITY = 128
+        private const val ENCODE_CACHE_LOAD_FACTOR = 0.75f
         val t_variation1 = arrayOf(
             arrayOf("a", "ÀÁÂÃÄÅàáâãäåÆæ"),
             arrayOf("c", "Çç"),
