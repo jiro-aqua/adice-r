@@ -4,7 +4,6 @@ import okio.FileSystem
 import okio.buffer
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.nio.ByteBuffer
 import java.util.ArrayList
 import java.util.HashMap
 
@@ -30,10 +29,8 @@ internal class Dice : Idice {
                 val headerBytes = ByteArray(headerSize)
                 try {
                     source.readFully(headerBytes)
-                    val headerbuff = ByteBuffer.allocate(headerSize)
-                    headerbuff.put(headerBytes)
                     header = Header()
-                    if (header.load(headerbuff) != 0) {
+                    if (header.load(headerBytes) != 0) {
                         // Unicode辞書 かつ ver6以上のみ許容
                         if ((header.version.toInt() and 0xFF00) < 0x0600 || header.os.toInt() != 0x20) {
                             throw FileNotFoundException() // bad dictionary

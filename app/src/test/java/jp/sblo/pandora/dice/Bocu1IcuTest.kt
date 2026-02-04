@@ -4,7 +4,7 @@ import com.ibm.icu.charset.CharsetICU
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.nio.ByteBuffer
+import java.io.ByteArrayInputStream
 
 class Bocu1IcuTest {
     private val icuBocu = CharsetICU.forName("BOCU-1")
@@ -75,7 +75,7 @@ class Bocu1IcuTest {
         )
         for (sample in samples) {
             val bytes = sample.toByteArray(icuBocu)
-            val expected = icuBocu.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+            val expected = ByteArrayInputStream(bytes).reader(icuBocu).use { it.readText() }
             val actual = Bocu1.decode(bytes)
             assertEquals(sample, expected, actual)
         }

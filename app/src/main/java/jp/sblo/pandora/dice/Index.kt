@@ -5,9 +5,6 @@ import okio.FileSystem
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.CharBuffer
 import java.util.ArrayList
 import java.util.HashMap
 import java.util.WeakHashMap
@@ -54,7 +51,7 @@ internal class Index(
 
     protected var mUnicode: Boolean = unicode
     protected var mBlockCache: BlockCache = BlockCache()
-    protected var mEncodeCache: WeakHashMap<String, ByteBuffer> = WeakHashMap()
+    protected var mEncodeCache: WeakHashMap<String, ByteArray> = WeakHashMap()
 
     protected var mAnalyze: AnalyzeBlock? = null
     protected var mLastIndex: Int = 0
@@ -77,12 +74,10 @@ internal class Index(
 
         var __word = mEncodeCache[word]
         if (__word == null) {
-            __word = encodetoByteBuffer(word)
+            __word = encodeToBytes(word)
             mEncodeCache[word] = __word
         }
-        val limit = __word.limit()
-        val _word = ByteArray(limit)
-        System.arraycopy(__word.array(), 0, _word, 0, limit)
+        val _word = __word
         val _wordlen = _word.size
 
         val indexPtr = mIndexPtr!!
@@ -597,14 +592,11 @@ internal class Index(
         private var mNextPtr: Int = -1
         private val mCompbuff: ByteArray = ByteArray(1024)
         private var mCompLen: Int = 0
-        private var mBB: ByteBuffer? = null
         internal var mEob: Boolean = false
 
         fun setBuffer(buff: ByteArray) {
             mBuff = buff
             mLongfield = (buff[1].toInt() and 0x80) != 0
-            mBB = ByteBuffer.wrap(buff)
-            mBB?.order(ByteOrder.LITTLE_ENDIAN)
             mNextPtr = 2
             mEob = false
             mCompLen = 0
@@ -612,10 +604,9 @@ internal class Index(
 
         fun setSearch(word: String) {
             var __word = mEncodeCache[word]
-            __word = encodetoByteBuffer(word)
+            __word = encodeToBytes(word)
             mEncodeCache[word] = __word
-            mWord = ByteArray(__word.limit())
-            System.arraycopy(__word.array(), 0, mWord!!, 0, __word.limit())
+            mWord = __word
         }
 
         fun isEob(): Boolean {
@@ -713,7 +704,7 @@ internal class Index(
             res.mDic = this@Index
 
             val compbuff = mCompbuff
-            res.mIndex = decodetoCharBuffer(compbuff, 0, mCompLen).toString()
+            res.mIndex = decodeToString(compbuff, 0, mCompLen)
 
             val indexstr = res.mIndex
             val tab = indexstr.indexOf('\t')
@@ -753,7 +744,7 @@ internal class Index(
 
             if (attr.toInt() and 0x10 != 0) {
                 val trnslen = getLengthToNextZero(buff, qtr)
-                res.mTrans = decodetoCharBuffer(buff, qtr, trnslen).toString().replace("\r", "")
+                res.mTrans = decodeToString(buff, qtr, trnslen).replace("\r", "")
                 qtr += trnslen
 
                 var eatr: Byte
@@ -765,11 +756,11 @@ internal class Index(
                     if (eatr.toInt() and (0x10 or 0x40) == 0) {
                         if (eatr.toInt() and 0x0F == 0x01) {
                             val len = getLengthToNextZero(buff, qtr)
-                            res.mSample = decodetoCharBuffer(buff, qtr, len).toString().replace("\r", "")
+                            res.mSample = decodeToString(buff, qtr, len).replace("\r", "")
                             qtr += len
                         } else if (eatr.toInt() and 0x0F == 0x02) {
                             val len = getLengthToNextZero(buff, qtr)
-                            res.mPhone = decodetoCharBuffer(buff, qtr, len).toString()
+                            res.mPhone = decodeToString(buff, qtr, len)
                             qtr += len
                         }
                     } else {
@@ -777,7 +768,7 @@ internal class Index(
                     }
                 }
             } else {
-                res.mTrans = decodetoCharBuffer(buff, qtr, mNextPtr - qtr).toString().replace("\r", "")
+                res.mTrans = decodeToString(buff, qtr, mNextPtr - qtr).replace("\r", "")
             }
             return res
         }
@@ -892,14 +883,14 @@ internal class Index(
 
         var mIrreg: HashMap<String, String>? = null
 
-        fun decodetoCharBuffer(array: ByteArray, pos: Int, len: Int): CharBuffer {
+        fun decodeToString(array: ByteArray, pos: Int, len: Int): String {
             val slice = ByteArray(len)
             System.arraycopy(array, pos, slice, 0, len)
-            return CharBuffer.wrap(Bocu1.decode(slice))
+            return Bocu1.decode(slice)
         }
 
-        fun encodetoByteBuffer(str: String): ByteBuffer {
-            return ByteBuffer.wrap(Bocu1.encode(str))
+        fun encodeToBytes(str: String): ByteArray {
+            return Bocu1.encode(str)
         }
 
         fun getLengthToNextZero(array: ByteArray, pos: Int): Int {

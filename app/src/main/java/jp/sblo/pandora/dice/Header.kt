@@ -1,10 +1,6 @@
 package jp.sblo.pandora.dice
 
-import java.nio.BufferUnderflowException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.charset.Charset
-import java.nio.charset.StandardCharsets
+import kotlin.text.Charsets
 
 internal class Header {
     private val L_HEADERNAME = 100
@@ -46,89 +42,128 @@ internal class Header {
     var update_count: Int = 0
     var dicident: String = ""
 
-    fun load(header_block: ByteBuffer): Int {
+    fun load(headerBlock: ByteArray): Int {
         var ret = 0
-        val charset: Charset = StandardCharsets.UTF_8
-
-        val headernamebuff = ByteArray(L_HEADERNAME)
-        val dictitlebuff = ByteArray(L_DICTITLE)
+        val charset = Charsets.UTF_8
 
         try {
-            header_block.flip()
-            header_block.order(ByteOrder.LITTLE_ENDIAN)
-            header_block.get(headernamebuff)
-            headername = charset.decode(ByteBuffer.wrap(headernamebuff)).toString()
-            header_block.get(dictitlebuff)
-            dictitle = charset.decode(ByteBuffer.wrap(dictitlebuff)).toString()
-            version = header_block.short
+            var pos = 0
+            val headernamebuff = headerBlock.copyOfRange(pos, pos + L_HEADERNAME)
+            pos += L_HEADERNAME
+            headername = String(headernamebuff, charset)
+            val dictitlebuff = headerBlock.copyOfRange(pos, pos + L_DICTITLE)
+            pos += L_DICTITLE
+            dictitle = String(dictitlebuff, charset)
+            version = readShortLE(headerBlock, pos)
+            pos += 2
             if (version.toInt() and 0xFF00 == 0x0500 || version.toInt() and 0xFF00 == 0x0600) {
-                lword = header_block.short
-                ljapa = header_block.short
+                lword = readShortLE(headerBlock, pos)
+                pos += 2
+                ljapa = readShortLE(headerBlock, pos)
+                pos += 2
 
-                block_size = header_block.short
-                index_block = header_block.short
-                header_size = header_block.short
-                index_size = header_block.short
-                empty_block = header_block.short
-                nindex = header_block.short
-                nblock = header_block.short
+                block_size = readShortLE(headerBlock, pos)
+                pos += 2
+                index_block = readShortLE(headerBlock, pos)
+                pos += 2
+                header_size = readShortLE(headerBlock, pos)
+                pos += 2
+                index_size = readShortLE(headerBlock, pos)
+                pos += 2
+                empty_block = readShortLE(headerBlock, pos)
+                pos += 2
+                nindex = readShortLE(headerBlock, pos)
+                pos += 2
+                nblock = readShortLE(headerBlock, pos)
+                pos += 2
 
-                nword = header_block.int
+                nword = readIntLE(headerBlock, pos)
+                pos += 4
 
-                dicorder = header_block.get()
-                dictype = header_block.get()
-                attrlen = header_block.get()
-                os = header_block.get()
+                dicorder = headerBlock[pos++]
+                dictype = headerBlock[pos++]
+                attrlen = headerBlock[pos++]
+                os = headerBlock[pos++]
 
-                olenumber = header_block.int
-                lid_word = header_block.short
+                olenumber = readIntLE(headerBlock, pos)
+                pos += 4
+                lid_word = readShortLE(headerBlock, pos)
+                pos += 2
 
-                lid_japa = header_block.short
-                lid_exp = header_block.short
-                lid_pron = header_block.short
-                lid_other = header_block.short
-                index_blkbit = header_block.get().toInt() != 0
-                header_block.get() // dummy0
-                extheader = header_block.int
-                empty_block2 = header_block.int
-                nindex2 = header_block.int
-                nblock2 = header_block.int
+                lid_japa = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_exp = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_pron = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_other = readShortLE(headerBlock, pos)
+                pos += 2
+                index_blkbit = headerBlock[pos++].toInt() != 0
+                pos++ // dummy0
+                extheader = readIntLE(headerBlock, pos)
+                pos += 4
+                empty_block2 = readIntLE(headerBlock, pos)
+                pos += 4
+                nindex2 = readIntLE(headerBlock, pos)
+                pos += 4
+                nblock2 = readIntLE(headerBlock, pos)
+                pos += 4
 
                 // 固定部分チェック
                 if (attrlen.toInt() == 1) {
                     ret = (version.toInt() shr 8)
                 }
             } else if (version.toInt() and 0xFF00 == 0x0400) {
-                lword = header_block.short
-                ljapa = header_block.short
+                lword = readShortLE(headerBlock, pos)
+                pos += 2
+                ljapa = readShortLE(headerBlock, pos)
+                pos += 2
 
-                block_size = header_block.short
-                index_block = header_block.short
-                header_size = header_block.short
-                index_size = header_block.short
-                empty_block = header_block.short
-                nindex = header_block.short
-                nblock = header_block.short
+                block_size = readShortLE(headerBlock, pos)
+                pos += 2
+                index_block = readShortLE(headerBlock, pos)
+                pos += 2
+                header_size = readShortLE(headerBlock, pos)
+                pos += 2
+                index_size = readShortLE(headerBlock, pos)
+                pos += 2
+                empty_block = readShortLE(headerBlock, pos)
+                pos += 2
+                nindex = readShortLE(headerBlock, pos)
+                pos += 2
+                nblock = readShortLE(headerBlock, pos)
+                pos += 2
 
-                nword = header_block.int
+                nword = readIntLE(headerBlock, pos)
+                pos += 4
 
-                dicorder = header_block.get()
-                dictype = header_block.get()
-                attrlen = header_block.get()
+                dicorder = headerBlock[pos++]
+                dictype = headerBlock[pos++]
+                attrlen = headerBlock[pos++]
 
-                olenumber = header_block.int
-                os = header_block.get()
+                olenumber = readIntLE(headerBlock, pos)
+                pos += 4
+                os = headerBlock[pos++]
 
-                lid_word = header_block.short
-                lid_japa = header_block.short
-                lid_exp = header_block.short
-                lid_pron = header_block.short
-                lid_other = header_block.short
-                extheader = header_block.int
-                empty_block2 = header_block.int
-                nindex2 = header_block.int
-                nblock2 = header_block.int
-                index_blkbit = header_block.get().toInt() != 0
+                lid_word = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_japa = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_exp = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_pron = readShortLE(headerBlock, pos)
+                pos += 2
+                lid_other = readShortLE(headerBlock, pos)
+                pos += 2
+                extheader = readIntLE(headerBlock, pos)
+                pos += 4
+                empty_block2 = readIntLE(headerBlock, pos)
+                pos += 4
+                nindex2 = readIntLE(headerBlock, pos)
+                pos += 4
+                nblock2 = readIntLE(headerBlock, pos)
+                pos += 4
+                index_blkbit = headerBlock[pos++].toInt() != 0
                 // 固定部分チェック
                 if (block_size.toInt() == 0x100 &&
                     header_size.toInt() == 0x100 &&
@@ -139,9 +174,23 @@ internal class Header {
             } else {
                 // not support
             }
-        } catch (_: BufferUnderflowException) {
+        } catch (_: IndexOutOfBoundsException) {
             // アンダーフロー
         }
         return ret
+    }
+
+    private fun readShortLE(bytes: ByteArray, offset: Int): Short {
+        val b0 = bytes[offset].toInt() and 0xFF
+        val b1 = bytes[offset + 1].toInt() and 0xFF
+        return (b0 or (b1 shl 8)).toShort()
+    }
+
+    private fun readIntLE(bytes: ByteArray, offset: Int): Int {
+        val b0 = bytes[offset].toInt() and 0xFF
+        val b1 = bytes[offset + 1].toInt() and 0xFF
+        val b2 = bytes[offset + 2].toInt() and 0xFF
+        val b3 = bytes[offset + 3].toInt() and 0xFF
+        return b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
     }
 }
