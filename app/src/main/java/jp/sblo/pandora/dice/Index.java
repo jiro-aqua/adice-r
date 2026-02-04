@@ -12,7 +12,6 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.CharBuffer;
-import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.WeakHashMap;
@@ -66,8 +65,6 @@ class Index implements IdicInfo
     protected int[] mIndexPtr;
     protected byte[] mIndexArray;
 
-    protected Charset mMainCharset;
-    protected Charset mPhoneCharset;
     protected boolean mUnicode;
     protected BlockCache mBlockCache;
     static	protected HashMap<String,String>	mIrreg=null;
@@ -111,12 +108,7 @@ class Index implements IdicInfo
         mBlockCache = new BlockCache();
 
         mUnicode = unicode;
-        if (unicode) {
-            mPhoneCharset = mMainCharset = Charset.forName("BOCU-1");
-        } else {
-            mPhoneCharset = Charset.forName("ISO_8859-1");
-            mMainCharset = Charset.forName("X-SJIS");
-        }
+        // BOCU-1 is handled by Bocu1 (Kotlin implementation).
         try {
             mSrcStream = new RandomAccessFile(new File(m_filename), "r");
         } catch (FileNotFoundException e) {
@@ -129,18 +121,20 @@ class Index implements IdicInfo
     /**
      * byte配列の本文文字列をCharBufferに変換する
      */
-    static public CharBuffer decodetoCharBuffer(Charset cs, byte[] array, int pos, int len)
+    static public CharBuffer decodetoCharBuffer(byte[] array, int pos, int len)
     {
-        return cs.decode(ByteBuffer.wrap(array, pos, len));
+        byte[] slice = new byte[len];
+        System.arraycopy(array, pos, slice, 0, len);
+        return CharBuffer.wrap(Bocu1.INSTANCE.decode(slice));
     }
 
     /**
      * 本文の文字列をByteBufferに変換する
      */
-    static protected ByteBuffer encodetoByteBuffer(Charset cs, String str)
+    static protected ByteBuffer encodetoByteBuffer(String str)
     {
         //Log.e( "encode" , str );
-        return cs.encode(str);
+        return ByteBuffer.wrap(Bocu1.INSTANCE.encode(str));
     }
 
 
@@ -157,7 +151,7 @@ class Index implements IdicInfo
 
         ByteBuffer __word = mEncodeCache.get(word);
         if ( __word==null  ){
-            __word = encodetoByteBuffer(mMainCharset, word);
+            __word = encodetoByteBuffer(word);
             mEncodeCache.put(word,__word);
         }
         int limit = __word.limit();
@@ -1037,7 +1031,7 @@ class Index implements IdicInfo
         public	void 	setSearch( String word )
         {
             ByteBuffer __word = mEncodeCache.get(word);
-            __word = encodetoByteBuffer(mMainCharset, word);
+            __word = encodetoByteBuffer(word);
             mEncodeCache.put(word,__word);
             mWord  = new byte[__word.limit()];
             System.arraycopy(__word.array(), 0, mWord  , 0, __word.limit());
@@ -1158,7 +1152,7 @@ class Index implements IdicInfo
             final Element res = new Element();
 
             final byte[] compbuff = mCompbuff;
-            res.mIndex = decodetoCharBuffer(mMainCharset, compbuff, 0, mCompLen).toString();
+            res.mIndex = decodetoCharBuffer(compbuff, 0, mCompLen).toString();
             // ver6対応 見出し語が、<検索インデックス><TAB><表示用文字列>の順に
             // 設定されていてるので、分割する。
             // それ以前のverではdispに空文字列を保持させる。
@@ -1206,7 +1200,7 @@ class Index implements IdicInfo
             // 訳語
             if ((attr & 0x10) != 0) { // 拡張属性ありの時
                 int trnslen = getLengthToNextZero(buff, qtr);
-                res.mTrans = decodetoCharBuffer(mMainCharset, buff, qtr, trnslen).toString().replace("\r", "");
+                res.mTrans = decodetoCharBuffer(buff, qtr, trnslen).toString().replace("\r", "");
                 qtr += trnslen; // 次のNULLまでスキップ
 
                 // 拡張属性取得
@@ -1215,11 +1209,11 @@ class Index implements IdicInfo
                     if ((eatr & (0x10 | 0x40)) == 0) { // バイナリOFF＆圧縮OFFの場合
                         if ((eatr & 0x0F) == 0x01) { // 用例
                             int len = getLengthToNextZero(buff, qtr);
-                            res.mSample = decodetoCharBuffer(mMainCharset, buff, qtr, len).toString().replace("\r", "");
+                            res.mSample = decodetoCharBuffer(buff, qtr, len).toString().replace("\r", "");
                             qtr += len; // 次のNULLまでスキップ
                         } else if ((eatr & 0x0F) == 0x02) { // 発音
                             int len = getLengthToNextZero(buff, qtr);
-                            res.mPhone = decodetoCharBuffer(mPhoneCharset, buff, qtr, len).toString();
+                            res.mPhone = decodetoCharBuffer(buff, qtr, len).toString();
                             qtr += len; // 次のNULLまでスキップ
                         }
                     } else {
@@ -1229,7 +1223,7 @@ class Index implements IdicInfo
                 }
             } else {
                 // 残り全部が訳文
-                res.mTrans = decodetoCharBuffer(mMainCharset, buff, qtr, mNextPtr - qtr).toString().replace("\r", "");
+                res.mTrans = decodetoCharBuffer(buff, qtr, mNextPtr - qtr).toString().replace("\r", "");
             }
             return res;
         }

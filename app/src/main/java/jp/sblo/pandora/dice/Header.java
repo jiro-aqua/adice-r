@@ -7,6 +7,7 @@ import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 
 /**
  * @author Jiro
@@ -67,7 +68,7 @@ final class  Header {
 	public int load(ByteBuffer header_block)
 	{
 		int ret = 0;
-		Charset sjisset = Charset.forName("X-SJIS");
+		Charset charset = StandardCharsets.UTF_8;
 
 		byte[] headernamebuff = new byte [L_HEADERNAME];
 		byte[] dictitlebuff = new byte [L_DICTITLE];
@@ -76,10 +77,10 @@ final class  Header {
 			header_block.flip();
 			header_block.order(ByteOrder.LITTLE_ENDIAN);
 			header_block.get(headernamebuff);
-			headername = sjisset.decode(ByteBuffer.wrap(headernamebuff))
+			headername = charset.decode(ByteBuffer.wrap(headernamebuff))
 					.toString();
 			header_block.get(dictitlebuff);
-			dictitle = sjisset.decode(ByteBuffer.wrap(dictitlebuff)).toString();
+			dictitle = charset.decode(ByteBuffer.wrap(dictitlebuff)).toString();
 			version = header_block.getShort();
 			if ((version & 0xFF00) == 0x0500 || (version & 0xFF00) == 0x0600) {
 				lword = header_block.getShort();

@@ -101,6 +101,10 @@ dependencies {
     // Debug tools
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.ibm.icu:icu4j:76.1'
+    testImplementation 'com.ibm.icu:icu4j-charset:76.1'
 }
 repositories {
     mavenCentral()
