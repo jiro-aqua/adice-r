@@ -1,6 +1,6 @@
 package jp.sblo.pandora.dice
 
-import java.util.HashMap
+import kotlin.collections.HashMap
 
 interface Idice {
     fun open(filename: String): IdicInfo?

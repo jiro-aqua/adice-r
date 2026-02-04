@@ -4,8 +4,8 @@ import okio.FileSystem
 import okio.buffer
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.util.ArrayList
-import java.util.HashMap
+import kotlin.collections.ArrayList
+import kotlin.collections.HashMap
 
 internal class Dice : Idice {
     private val mIndex: ArrayList<Index> = ArrayList()

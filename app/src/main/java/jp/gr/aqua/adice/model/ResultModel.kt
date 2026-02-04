@@ -1,7 +1,6 @@
 package jp.gr.aqua.adice.model
 
 import android.graphics.Typeface
-import java.lang.StringBuilder
 import java.util.ArrayList
 import java.util.regex.Pattern
 

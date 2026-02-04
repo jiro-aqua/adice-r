@@ -1,7 +1,5 @@
 package jp.sblo.pandora.dice
 
-import java.io.ByteArrayOutputStream
-
 object Bocu1 {
     private const val BOCU1_ASCII_PREV = 0x40
     private const val BOCU1_MIN = 0x21
@@ -235,7 +233,7 @@ object Bocu1 {
     }
 
     fun encode(input: String): ByteArray {
-        val out = ByteArrayOutputStream()
+        val out = ByteArrayBuilder()
         var prev = BOCU1_ASCII_PREV
         var i = 0
         while (i < input.length) {
@@ -357,6 +355,29 @@ object Bocu1 {
             val trail = 0xDC00 + (cp and 0x3FF)
             sb.append(lead.toChar())
             sb.append(trail.toChar())
+        }
+    }
+
+    private class ByteArrayBuilder(initialCapacity: Int = 128) {
+        private var data = ByteArray(initialCapacity)
+        private var size = 0
+
+        fun write(value: Int) {
+            val b = (value and 0xFF).toByte()
+            ensureCapacity(1)
+            data[size++] = b
+        }
+
+        fun toByteArray(): ByteArray = data.copyOf(size)
+
+        private fun ensureCapacity(extra: Int) {
+            val needed = size + extra
+            if (needed <= data.size) return
+            var newSize = data.size
+            while (newSize < needed) {
+                newSize = newSize * 2
+            }
+            data = data.copyOf(newSize)
         }
     }
 }
