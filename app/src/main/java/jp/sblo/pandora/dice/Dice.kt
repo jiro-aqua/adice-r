@@ -10,7 +10,7 @@ import java.util.HashMap
 
 internal class Dice : Idice {
     private val mIndex: ArrayList<Index> = ArrayList()
-    private var mIrreg: HashMap<String, String>? = null
+    private var mIrreg: HashMap<String, String> = HashMap()
 
     override fun open(filename: String): IdicInfo? {
         var ret: IdicInfo? = null

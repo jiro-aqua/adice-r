@@ -193,7 +193,7 @@ class SearchRepository {
                     // 表示させる内容を生成
                     for (i in 0 until pr!!.count) {
                         val idx = pr.getDisp(i)
-                        val index = if (idx.isNullOrEmpty()) {
+                        val index = if (idx.isEmpty()) {
                             pr.getIndex(i)
                         }else{
                             idx
@@ -203,7 +203,7 @@ class SearchRepository {
                         val data = ResultModel(mode=ResultModel.Mode.WORD, dic=dic,
                                 index = index,
                                 phone = pr.getPhone(i),
-                                trans = pr.getTrans(i)?.replace(Regex(",《"),"\n《"),     // 英辞郎144.8用パッチ("treat")
+                                trans = pr.getTrans(i).replace(Regex(",《"),"\n《"),     // 英辞郎144.8用パッチ("treat")
                                 sample = pr.getSample(i),
 
                                 indexSize = info.GetIndexSize(),
@@ -236,8 +236,8 @@ class SearchRepository {
                     }
                 }
                 DISP_MODE_FOOTER -> {
-                    var dicname: String? = mDice.getDicInfo(dic).GetDicName()
-                    if (dicname.isNullOrEmpty()) {
+                    var dicname: String = mDice.getDicInfo(dic).GetDicName()
+                    if (dicname.isEmpty()) {
                         dicname = mDice.getDicInfo(dic).GetFilename()
                     }
                     val data = ResultModel(mode=ResultModel.Mode.FOOTER, dic=dic,

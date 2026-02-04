@@ -37,18 +37,18 @@ internal class Index(
     protected var m_english: Boolean = false
     protected var m_notuse: Boolean = false
 
-    protected var m_IndexFont: String? = null
+    protected var m_IndexFont: String = ""
     protected var m_IndexSize: Int = 0
-    protected var m_TransFont: String? = null
+    protected var m_TransFont: String = ""
     protected var m_TransSize: Int = 0
     protected var m_bPhonetic: Boolean = false
-    protected var m_PhoneticFont: String? = null
+    protected var m_PhoneticFont: String = ""
     protected var m_PhoneticSize: Int = 0
     protected var m_bSample: Boolean = false
-    protected var m_SampleFont: String? = null
+    protected var m_SampleFont: String = ""
     protected var m_SampleSize: Int = 0
 
-    protected var m_dicname: String? = null
+    protected var m_dicname: String = ""
 
     protected var mIndexPtr: IntArray? = null
     protected var mIndexArray: ByteArray? = null
@@ -243,11 +243,11 @@ internal class Index(
         return m_notuse
     }
 
-    override fun SetIndexFont(b: String?) {
+    override fun SetIndexFont(b: String) {
         m_IndexFont = b
     }
 
-    override fun GetIndexFont(): String? {
+    override fun GetIndexFont(): String {
         return m_IndexFont
     }
 
@@ -259,11 +259,11 @@ internal class Index(
         return m_IndexSize
     }
 
-    override fun SetTransFont(b: String?) {
+    override fun SetTransFont(b: String) {
         m_TransFont = b
     }
 
-    override fun GetTransFont(): String? {
+    override fun GetTransFont(): String {
         return m_TransFont
     }
 
@@ -283,11 +283,11 @@ internal class Index(
         return m_bPhonetic
     }
 
-    override fun SetPhoneticFont(b: String?) {
+    override fun SetPhoneticFont(b: String) {
         m_PhoneticFont = b
     }
 
-    override fun GetPhoneticFont(): String? {
+    override fun GetPhoneticFont(): String {
         return m_PhoneticFont
     }
 
@@ -307,11 +307,11 @@ internal class Index(
         return m_bSample
     }
 
-    override fun SetSampleFont(b: String?) {
+    override fun SetSampleFont(b: String) {
         m_SampleFont = b
     }
 
-    override fun GetSampleFont(): String? {
+    override fun GetSampleFont(): String {
         return m_SampleFont
     }
 
@@ -323,11 +323,11 @@ internal class Index(
         return m_SampleSize
     }
 
-    override fun SetDicName(b: String?) {
+    override fun SetDicName(b: String) {
         m_dicname = b
     }
 
-    override fun GetDicName(): String? {
+    override fun GetDicName(): String {
         return m_dicname
     }
 
@@ -343,7 +343,7 @@ internal class Index(
             for (token in tokenize) {
                 var mutableToken = token
                 val irreg = getIrreg(mutableToken)
-                if (irreg != null && irreg.isNotEmpty()) {
+                if (irreg.isNotEmpty()) {
                     mutableToken = irreg
                 } else {
                     var pos = IsEnding(mutableToken, "s")
@@ -680,11 +680,12 @@ internal class Index(
                 return null
             }
             val res = Element()
+            res.mDic = this@Index
 
             val compbuff = mCompbuff
             res.mIndex = decodetoCharBuffer(compbuff, 0, mCompLen).toString()
 
-            val indexstr = res.mIndex ?: ""
+            val indexstr = res.mIndex
             val tab = indexstr.indexOf('\t')
             if (tab == -1) {
                 res.mDisp = ""
@@ -835,14 +836,14 @@ internal class Index(
         }
     }
 
-    override fun setIrreg(irreg: HashMap<String, String>?) {
+    override fun setIrreg(irreg: HashMap<String, String>) {
         if (mIrreg == null) {
             mIrreg = irreg
         }
     }
 
-    override fun getIrreg(key: String): String? {
-        return mIrreg?.get(key)
+    override fun getIrreg(key: String): String {
+        return mIrreg?.get(key) ?: ""
     }
 
     private companion object {

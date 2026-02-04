@@ -6,11 +6,11 @@ internal class Result : ArrayList<Element>(), IdicResult {
     override val count: Int
         get() = size
 
-    override fun getIndex(idx: Int): String? {
+    override fun getIndex(idx: Int): String {
         return get(idx).mIndex
     }
 
-    override fun getDisp(idx: Int): String? {
+    override fun getDisp(idx: Int): String {
         return get(idx).mDisp
     }
 
@@ -18,19 +18,19 @@ internal class Result : ArrayList<Element>(), IdicResult {
         return get(idx).mAttr
     }
 
-    override fun getTrans(idx: Int): String? {
+    override fun getTrans(idx: Int): String {
         return get(idx).mTrans
     }
 
-    override fun getPhone(idx: Int): String? {
+    override fun getPhone(idx: Int): String {
         return get(idx).mPhone
     }
 
-    override fun getSample(idx: Int): String? {
+    override fun getSample(idx: Int): String {
         return get(idx).mSample
     }
 
-    override fun getDicInfo(idx: Int): IdicInfo? {
+    override fun getDicInfo(idx: Int): IdicInfo {
         return get(idx).mDic
     }
 
