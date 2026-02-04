@@ -60,6 +60,7 @@ class DiceSearchTest {
 //            "WAEI-121.DIC"
         )
         val dir = dictionariesDir(dictionaryNames)
+        var count = 0
 
         for (name in dictionaryNames) {
             val dumpFile = indexDumpFile(name)
@@ -115,7 +116,7 @@ class DiceSearchTest {
 
                                     dice.search(dicNum, indexWord)
                                     dice.isMatch(dicNum)
-
+                                    count++
                                     var result = dice.getResult(dicNum)
                                     var found = false
                                     var hasAnyResult = false
@@ -160,6 +161,7 @@ class DiceSearchTest {
                                     )
                                 }
                                 reader.endArray()
+                                println("$count words processed!")
                             }
 
                             else -> reader.skipValue()

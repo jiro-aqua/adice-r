@@ -1,0 +1,237 @@
+package jp.sblo.pandora.dice
+
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
+class IndexCache(
+    private val mFile: RandomAccessFile,
+    private val mStart: Int,
+    private val mSize: Int
+) {
+    private val mFix: Boolean
+    private val mBlockSize: Int
+    private val mMap: WeakHashMap<Int, WeakReference<ByteArray>> = WeakHashMap()
+    private var mFixedBuffer: ByteArray? = null
+    private var mSegmentData: ByteArray? = null
+
+    init {
+        if (mSize < 1024 * 512) {
+            mFix = true
+            mBlockSize = mSize
+        } else {
+            mFix = false
+            mBlockSize = 1024
+        }
+    }
+
+    fun getSegmentWithoutCache(segment: Int, blocksize: Int): ByteArray? {
+        if (mSegmentData == null) {
+            mSegmentData = ByteArray(blocksize)
+        }
+        return try {
+            mFile.seek((mStart + segment * blocksize).toLong())
+            mFile.read(mSegmentData!!, 0, blocksize)
+            mSegmentData
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    fun getSegment(segment: Int): ByteArray? {
+        var segmentdata: ByteArray?
+
+        if (mFix) {
+            if (mFixedBuffer == null) {
+                mFixedBuffer = ByteArray(mSize)
+                try {
+                    mFile.seek(mStart.toLong())
+                    mFile.read(mFixedBuffer!!, 0, mSize)
+                } catch (_: IOException) {
+                }
+            }
+            return mFixedBuffer
+        }
+
+        val ref = mMap[segment]
+        segmentdata = ref?.get()
+        if (segmentdata == null) {
+            segmentdata = ByteArray(mBlockSize)
+            try {
+                mFile.seek((mStart + segment * mBlockSize).toLong())
+                val len = mFile.read(segmentdata, 0, mBlockSize)
+                if (len == mBlockSize || len == mSize % mBlockSize) {
+                    mMap[segment] = WeakReference(segmentdata)
+                } else {
+                    return null
+                }
+            } catch (_: IOException) {
+                return null
+            }
+        }
+        return segmentdata
+    }
+
+    fun getShort(ptr: Int): Int {
+        var segment = ptr / mBlockSize
+        var address = ptr % mBlockSize
+        var segmentdata = getSegment(segment++)
+
+        var dat = 0
+        if (segmentdata != null) {
+            var b = segmentdata[address++].toInt() and 0xFF
+            dat = dat or b
+
+            if (address >= mBlockSize) {
+                address %= mBlockSize
+                segmentdata = getSegment(segment++)
+            }
+            b = segmentdata!![address++].toInt() and 0xFF
+            dat = dat or (b shl 8)
+        }
+        return dat
+    }
+
+    fun getInt(ptr: Int): Int {
+        var segment = ptr / mBlockSize
+        var address = ptr % mBlockSize
+        var segmentdata = getSegment(segment++)
+
+        var dat = 0
+        if (segmentdata != null) {
+            var b = segmentdata[address++].toInt() and 0xFF
+            dat = dat or b
+            if (address >= mBlockSize) {
+                address %= mBlockSize
+                segmentdata = getSegment(segment++)
+            }
+            b = segmentdata!![address++].toInt() and 0xFF
+            dat = dat or (b shl 8)
+            if (address >= mBlockSize) {
+                address %= mBlockSize
+                segmentdata = getSegment(segment++)
+            }
+            b = segmentdata!![address++].toInt() and 0xFF
+            dat = dat or (b shl 16)
+            if (address >= mBlockSize) {
+                address %= mBlockSize
+                segmentdata = getSegment(segment++)
+            }
+            b = segmentdata!![address++].toInt() and 0x7F
+            dat = dat or (b shl 24)
+        }
+        return dat
+    }
+
+    private fun compareArrayAsUnsigned(
+        aa: ByteArray,
+        pa: Int,
+        la: Int,
+        ab: ByteArray,
+        pb: Int,
+        lb: Int
+    ): Int {
+        var paVar = pa
+        var laVar = la
+        var pbVar = pb
+        var lbVar = lb
+        while (laVar-- > 0) {
+            val sa = aa[paVar++]
+            if (lbVar-- > 0) {
+                val sb = ab[pbVar++]
+                if (sa != sb) {
+                    return (sa.toInt() and 0xFF) - (sb.toInt() and 0xFF)
+                }
+            } else {
+                return 1
+            }
+        }
+        if (lbVar > 0) {
+            val sb = ab[pbVar]
+            if (sb == 0x09.toByte()) {
+                return 0
+            }
+            return -1
+        }
+        return 0
+    }
+
+    fun compare(aa: ByteArray, pa: Int, la: Int, ptr: Int, len: Int): Int {
+        var segment = ptr / mBlockSize
+        var address = ptr % mBlockSize
+        var segmentdata = getSegment(segment++)
+
+        if (segmentdata == null) return -1
+        if (len < 0) {
+            return 1
+        }
+
+        return if (address + len < mBlockSize) {
+            compareArrayAsUnsigned(aa, pa, la, segmentdata, address, len)
+        } else {
+            val lena = mBlockSize - address
+            val leno = if (la >= lena) lena else la
+            val ret = compareArrayAsUnsigned(aa, pa, leno, segmentdata, address, lena)
+            if (ret != 0) {
+                ret
+            } else {
+                if (la < lena) {
+                    -1
+                } else {
+                    address = 0
+                    segmentdata = getSegment(segment++)
+                    compareArrayAsUnsigned(aa, pa + lena, la - lena, segmentdata!!, address, len - lena)
+                }
+            }
+        }
+    }
+
+    fun createIndex(blockbits: Int, nindex: Int, indexPtr: IntArray): Boolean {
+        val blocksize = 64 * 1024
+        val params = intArrayOf(0, 0, nindex, blocksize, blockbits, 1, 0)
+
+        var segment = 0
+        while (countIndexWords(params, getSegmentWithoutCache(segment++, blocksize), indexPtr)) {
+        }
+
+        mSegmentData = null
+
+        indexPtr[params[0]] = params[1] + blockbits
+        return true
+    }
+
+    private fun countIndexWords(params: IntArray, buff: ByteArray?, indexPtr: IntArray): Boolean {
+        if (buff == null) {
+            return false
+        }
+        var curidx = params[0]
+        var curptr = params[1]
+        val max = params[2]
+        val buffmax = params[3]
+        val blockbits = params[4]
+        var found = params[5]
+        var ignore = params[6]
+
+        var i = 0
+        while (i < buffmax && curidx < max) {
+            if (ignore > 0) {
+                ignore--
+            } else if (found != 0) {
+                val ptr = curptr + i + blockbits
+                indexPtr[curidx++] = ptr
+                ignore = blockbits - 1
+                found = 0
+            } else if (buff[i] == 0.toByte()) {
+                found = 1
+            }
+            i++
+        }
+
+        params[0] = curidx
+        params[1] = curptr + i
+        params[5] = found
+        params[6] = ignore
+        return curidx < max
+    }
+}
