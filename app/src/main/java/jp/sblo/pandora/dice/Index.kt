@@ -1,11 +1,10 @@
 package jp.sblo.pandora.dice
 
-import java.io.File
+import okio.FileHandle
+import okio.FileSystem
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.CharBuffer
@@ -61,15 +60,15 @@ internal class Index(
     protected var mLastIndex: Int = 0
     protected var mIndexCache: IndexCache
 
-    private var mSrcStream: RandomAccessFile? = null
+    private var mSrcFile: FileHandle? = null
 
     init {
         try {
-            mSrcStream = RandomAccessFile(File(m_filename), "r")
-        } catch (_: FileNotFoundException) {
+            mSrcFile = FileSystem.SYSTEM.openReadOnly(m_filename.toOkioPath())
+        } catch (_: IOException) {
         }
         mAnalyze = AnalyzeBlock(mUnicode)
-        mIndexCache = IndexCache(mSrcStream!!, m_start, m_size)
+        mIndexCache = IndexCache(mSrcFile!!, m_start, m_size)
     }
 
     fun searchIndexBlock(word: String): Int {
@@ -111,7 +110,7 @@ internal class Index(
     override fun readIndexBlock(indexcache: IIndexCacheFile?): Boolean {
         var ret = false
 
-        if (mSrcStream != null) {
+        if (mSrcFile != null) {
             m_bodyptr = m_start + m_size
 
             if (indexcache != null) {
@@ -179,6 +178,14 @@ internal class Index(
         }
 
         return ret
+    }
+
+    internal fun close() {
+        try {
+            mSrcFile?.close()
+        } catch (_: IOException) {
+        }
+        mSrcFile = null
     }
 
     fun getBlockNo(num: Int): Int {
@@ -531,9 +538,10 @@ internal class Index(
             var pbuf = buff
 
             try {
-                mSrcStream?.seek((m_bodyptr + blkno * m_blocksize).toLong())
-
-                mSrcStream?.read(pbuf, 0, 0x200)
+                val offset = (m_bodyptr + blkno * m_blocksize).toLong()
+                if (!readAt(offset, pbuf, 0, 0x200)) {
+                    return null
+                }
 
                 var len = pbuf[0].toInt() and 0xFF
                 len = len or ((pbuf[1].toInt() and 0xFF) shl 8)
@@ -545,7 +553,11 @@ internal class Index(
                     if (len * m_blocksize > 0x200) {
                         pbuf = ByteArray(m_blocksize * len)
                         System.arraycopy(buff, 0, pbuf, 0, 0x200)
-                        mSrcStream?.read(pbuf, 0x200, len * m_blocksize - 0x200)
+                        val extraOffset = offset + 0x200L
+                        val extraLen = len * m_blocksize - 0x200
+                        if (!readAt(extraOffset, pbuf, 0x200, extraLen)) {
+                            return null
+                        }
                     }
                     mBlockCache.putBuff(blkno, pbuf)
                 } else {
@@ -557,6 +569,24 @@ internal class Index(
             }
         }
         return buff
+    }
+
+    private fun readAt(offset: Long, target: ByteArray, targetOffset: Int, byteCount: Int): Boolean {
+        if (byteCount <= 0) return true
+        var total = 0
+        return try {
+            val file = mSrcFile ?: return false
+            while (total < byteCount) {
+                val read = file.read(offset + total, target, targetOffset + total, byteCount - total)
+                if (read <= 0) {
+                    return false
+                }
+                total += read
+            }
+            true
+        } catch (_: IOException) {
+            false
+        }
     }
 
     inner class AnalyzeBlock(private val mUnicode: Boolean) {

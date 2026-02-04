@@ -1,7 +1,7 @@
 package jp.sblo.pandora.dice
 
-import java.io.File
-import java.io.FileInputStream
+import okio.FileSystem
+import okio.buffer
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -24,36 +24,33 @@ internal class Dice : Idice {
             }
         }
 
-        val srcFile = File(filename)
         try {
-            FileInputStream(srcFile).use { srcStream ->
-                val srcChannel = srcStream.channel
-                val headerbuff = ByteBuffer.allocate(headerSize)
+            val path = filename.toOkioPath()
+            FileSystem.SYSTEM.source(path).buffer().use { source ->
+                val headerBytes = ByteArray(headerSize)
                 try {
-                    val len = srcChannel.read(headerbuff)
-                    srcChannel.close() // ヘッダ読んだら、とりあえず閉じておく
-
-                    if (len == headerSize) {
-                        header = Header()
-                        if (header.load(headerbuff) != 0) {
-                            // Unicode辞書 かつ ver6以上のみ許容
-                            if ((header.version.toInt() and 0xFF00) < 0x0600 || header.os.toInt() != 0x20) {
-                                throw FileNotFoundException() // bad dictionary
-                            }
-                            val unicode = true
-                            val dic = Index(
-                                filename,
-                                header.header_size + header.extheader,
-                                header.block_size * header.index_block,
-                                header.nindex2,
-                                header.index_blkbit,
-                                header.block_size.toInt(),
-                                unicode
-                            )
-                            mIndex.add(dic)
-                            dic.setIrreg(mIrreg)
-                            ret = dic
+                    source.readFully(headerBytes)
+                    val headerbuff = ByteBuffer.allocate(headerSize)
+                    headerbuff.put(headerBytes)
+                    header = Header()
+                    if (header.load(headerbuff) != 0) {
+                        // Unicode辞書 かつ ver6以上のみ許容
+                        if ((header.version.toInt() and 0xFF00) < 0x0600 || header.os.toInt() != 0x20) {
+                            throw FileNotFoundException() // bad dictionary
                         }
+                        val unicode = true
+                        val dic = Index(
+                            filename,
+                            header.header_size + header.extheader,
+                            header.block_size * header.index_block,
+                            header.nindex2,
+                            header.index_blkbit,
+                            header.block_size.toInt(),
+                            unicode
+                        )
+                        mIndex.add(dic)
+                        dic.setIrreg(mIrreg)
+                        ret = dic
                     }
                 } catch (_: IOException) {
                 }
@@ -73,6 +70,9 @@ internal class Dice : Idice {
         get() = mIndex.size
 
     override fun close(info: IdicInfo) {
+        if (info is Index) {
+            info.close()
+        }
         mIndex.remove(info)
     }
 

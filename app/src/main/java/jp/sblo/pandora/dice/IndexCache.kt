@@ -1,12 +1,12 @@
 package jp.sblo.pandora.dice
 
+import okio.FileHandle
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
 class IndexCache(
-    private val mFile: RandomAccessFile,
+    private val mFile: FileHandle,
     private val mStart: Int,
     private val mSize: Int
 ) {
@@ -31,9 +31,12 @@ class IndexCache(
             mSegmentData = ByteArray(blocksize)
         }
         return try {
-            mFile.seek((mStart + segment * blocksize).toLong())
-            mFile.read(mSegmentData!!, 0, blocksize)
-            mSegmentData
+            val offset = mStart.toLong() + segment.toLong() * blocksize.toLong()
+            if (readAt(offset, mSegmentData!!, 0, blocksize)) {
+                mSegmentData
+            } else {
+                null
+            }
         } catch (_: IOException) {
             null
         }
@@ -46,8 +49,10 @@ class IndexCache(
             if (mFixedBuffer == null) {
                 mFixedBuffer = ByteArray(mSize)
                 try {
-                    mFile.seek(mStart.toLong())
-                    mFile.read(mFixedBuffer!!, 0, mSize)
+                    val offset = mStart.toLong()
+                    if (!readAt(offset, mFixedBuffer!!, 0, mSize)) {
+                        return null
+                    }
                 } catch (_: IOException) {
                 }
             }
@@ -59,9 +64,10 @@ class IndexCache(
         if (segmentdata == null) {
             segmentdata = ByteArray(mBlockSize)
             try {
-                mFile.seek((mStart + segment * mBlockSize).toLong())
-                val len = mFile.read(segmentdata, 0, mBlockSize)
-                if (len == mBlockSize || len == mSize % mBlockSize) {
+                val offset = mStart.toLong() + segment.toLong() * mBlockSize.toLong()
+                val remaining = mSize - segment * mBlockSize
+                val expected = if (remaining >= mBlockSize) mBlockSize else remaining
+                if (readAt(offset, segmentdata, 0, expected)) {
                     mMap[segment] = WeakReference(segmentdata)
                 } else {
                     return null
@@ -71,6 +77,23 @@ class IndexCache(
             }
         }
         return segmentdata
+    }
+
+    private fun readAt(offset: Long, target: ByteArray, targetOffset: Int, byteCount: Int): Boolean {
+        if (byteCount <= 0) return true
+        var total = 0
+        return try {
+            while (total < byteCount) {
+                val read = mFile.read(offset + total, target, targetOffset + total, byteCount - total)
+                if (read <= 0) {
+                    return false
+                }
+                total += read
+            }
+            true
+        } catch (_: IOException) {
+            false
+        }
     }
 
     fun getShort(ptr: Int): Int {
