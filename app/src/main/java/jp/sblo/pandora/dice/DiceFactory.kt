@@ -3,7 +3,6 @@ package jp.sblo.pandora.dice
 object DiceFactory {
     private var mDice: Idice? = null
 
-    @JvmStatic
     fun getInstance(): Idice {
         if (mDice == null) {
             mDice = Dice()
@@ -57,7 +56,6 @@ object DiceFactory {
         return input.subSequence(s, e + 1)
     }
 
-    @JvmStatic
     fun convert(s: CharSequence): String {
         val dakuon =
             "、･-ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポァィゥェォャュョッÀÁÂÃÄÅàáâãäåÆæÇçÈÉÊËèéêëÌÍÎÏìíîïÐðÑñÒÓÔÕÖØòóôõöøŒœÙÚÛÜùúûüÝÞýþÿß"
