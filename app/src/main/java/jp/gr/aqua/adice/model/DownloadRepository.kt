@@ -7,11 +7,11 @@ import okhttp3.Request
 import okio.FileSystem
 import okio.IOException
 import okio.Path
+import okio.Path.Companion.toPath
 import okio.buffer
+import okio.openZip
 import okio.source
-import java.io.InputStream
 import java.util.Locale
-import java.util.zip.ZipInputStream
 
 class DownloadRepository {
     private val fileSystem = FileSystem.SYSTEM
@@ -31,7 +31,7 @@ class DownloadRepository {
                     .build()
 
             client.newCall(request).execute().use { response ->
-                val body = response.body.byteStream()
+                val body = response.body?.byteStream() ?: return@use null
 
                 if (url.endsWith(".dic")) {
                     val dst = STORAGE / getName(url)
@@ -42,7 +42,17 @@ class DownloadRepository {
                     }
                     dst.toString()
                 } else if (url.endsWith(".zip")) {
-                    extractZip(body)
+                    val zipPath = STORAGE / getName(url)
+                    body.use { input ->
+                        fileSystem.sink(zipPath).buffer().use { sink ->
+                            sink.writeAll(input.source())
+                        }
+                    }
+                    try {
+                        extractZip(zipPath)
+                    } finally {
+                        fileSystem.delete(zipPath, mustExist = false)
+                    }
                 }else{
                     null
                 }
@@ -50,27 +60,39 @@ class DownloadRepository {
         }
     }
 
-    private fun extractZip(inst: InputStream): String? {
-        var ret: String? = null
-        val zis: ZipInputStream
+    private fun extractZip(zipPath: Path): String? {
         try {
-            zis = ZipInputStream(inst)
-            while (ret == null ) {
-                val ze = zis.nextEntry?:break
-                val name = ze.name
-                if (name.lowercase(locale = Locale.US).endsWith(".dic")) {
-                    val nf = STORAGE / getName(name)
+            fileSystem.openZip(zipPath).use { zipFs ->
+                val dicEntry = findDicEntry(zipFs) ?: return null
+                val nf = STORAGE / dicEntry.name
+                zipFs.source(dicEntry).buffer().use { source ->
                     fileSystem.sink(nf).buffer().use { sink ->
-                        sink.writeAll(zis.source())
+                        sink.writeAll(source)
                     }
-                    ret = nf.toString()
                 }
-                zis.closeEntry()
+                return nf.toString()
             }
-            zis.close()
         } catch (e: IOException) {
             e.printStackTrace()
         }
-        return ret
+        return null
+    }
+
+    private fun findDicEntry(zipFs: FileSystem, dir: Path = "/".toPath()): Path? {
+        val children = try {
+            zipFs.list(dir)
+        } catch (_: IOException) {
+            return null
+        }
+        for (child in children) {
+            if (child.name.lowercase(locale = Locale.US).endsWith(".dic")) {
+                return child
+            }
+            val nested = findDicEntry(zipFs, child)
+            if (nested != null) {
+                return nested
+            }
+        }
+        return null
     }
 }

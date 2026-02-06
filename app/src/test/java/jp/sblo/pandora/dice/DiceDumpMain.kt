@@ -1,15 +1,20 @@
 package jp.sblo.pandora.dice
 
 import com.google.gson.GsonBuilder
-import java.io.File
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.buffer
 import java.time.OffsetDateTime
 
 object DiceDumpMain {
+    private val fileSystem = FileSystem.SYSTEM
+
     @JvmStatic
     fun main(args: Array<String>) {
         val outputDirPath = args.firstOrNull() ?: "../dictionaries/dumps"
-        val outputDir = File(outputDirPath)
-        outputDir.mkdirs()
+        val outputDir = outputDirPath.toSystemPath()
+        fileSystem.createDirectories(outputDir)
 
         val dictionaries = listOf(
             "PDEJ2005U.dic",
@@ -20,7 +25,7 @@ object DiceDumpMain {
 
         val gson = GsonBuilder().setPrettyPrinting().create()
         dictionaries.forEach { name ->
-            val path = File(dir, name).absolutePath
+            val path = (dir / name).toString()
             val (dice, dicNum, index) = openDictionary(path)
             try {
                 index.SetSearchMax(1000)
@@ -69,9 +74,9 @@ object DiceDumpMain {
                     entries = dumpEntries
                 )
 
-                val outputFile = File(outputDir, "${name}_indexdump.json")
-                outputFile.writer().use { writer ->
-                    gson.toJson(dump, writer)
+                val outputFile = outputDir / "${name}_indexdump.json"
+                fileSystem.sink(outputFile).buffer().use { sink ->
+                    sink.writeUtf8(gson.toJson(dump))
                 }
             } finally {
                 closeDictionary(dice, index)
@@ -79,13 +84,13 @@ object DiceDumpMain {
         }
     }
 
-    private fun dictionariesDir(dictionaries: List<String>): File {
-        val moduleDir = File(System.getProperty("user.dir")!!)
-        val fromModule = File(moduleDir, "dictionaries")
-        val fromRoot = File(moduleDir.parentFile ?: moduleDir, "dictionaries")
+    private fun dictionariesDir(dictionaries: List<String>): Path {
+        val moduleDir = (System.getProperty("user.dir") ?: ".").toSystemPath()
+        val fromModule = moduleDir / "dictionaries"
+        val fromRoot = (moduleDir.parent ?: moduleDir) / "dictionaries"
         return when {
-            dictionaries.any { File(fromModule, it).exists() } -> fromModule
-            dictionaries.any { File(fromRoot, it).exists() } -> fromRoot
+            dictionaries.any { fileSystem.exists(fromModule / it) } -> fromModule
+            dictionaries.any { fileSystem.exists(fromRoot / it) } -> fromRoot
             else -> fromRoot
         }
     }
@@ -105,6 +110,8 @@ object DiceDumpMain {
     private fun closeDictionary(dice: Idice, index: Index) {
         dice.close(index)
     }
+
+    private fun String.toSystemPath(): Path = replace('\\', '/').toPath()
 
 }
 
