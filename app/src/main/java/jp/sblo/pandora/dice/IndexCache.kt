@@ -2,7 +2,6 @@ package jp.sblo.pandora.dice
 
 import okio.FileHandle
 import okio.IOException
-import kotlin.collections.LinkedHashMap
 
 class IndexCache(
     private val mFile: FileHandle,
@@ -11,12 +10,7 @@ class IndexCache(
 ) {
     private val mFix: Boolean
     private val mBlockSize: Int
-    private val mMap: LinkedHashMap<Int, ByteArray> =
-        object : LinkedHashMap<Int, ByteArray>(DEFAULT_CAPACITY, DEFAULT_LOAD_FACTOR, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ByteArray>?): Boolean {
-                return size > SEGMENT_CACHE_SIZE
-            }
-        }
+    private val mMap = LruCache<Int, ByteArray>(SEGMENT_CACHE_SIZE)
     private var mFixedBuffer: ByteArray? = null
     private var mSegmentData: ByteArray? = null
 
@@ -101,8 +95,6 @@ class IndexCache(
 
     private companion object {
         private const val SEGMENT_CACHE_SIZE = 1024
-        private const val DEFAULT_CAPACITY = 128
-        private const val DEFAULT_LOAD_FACTOR = 0.75f
     }
 
     fun getShort(ptr: Int): Int {
