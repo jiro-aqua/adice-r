@@ -1,7 +1,5 @@
 package jp.sblo.pandora.dice
 
-import kotlin.text.Charsets
-
 internal class Header {
     private val L_HEADERNAME = 100
     private val L_DICTITLE = 40
@@ -44,16 +42,13 @@ internal class Header {
 
     fun load(headerBlock: ByteArray): Int {
         var ret = 0
-        val charset = Charsets.UTF_8
 
         try {
             var pos = 0
-            val headernamebuff = headerBlock.copyOfRange(pos, pos + L_HEADERNAME)
+            headername = headerBlock.decodeToString(pos, pos + L_HEADERNAME)
             pos += L_HEADERNAME
-            headername = String(headernamebuff, charset)
-            val dictitlebuff = headerBlock.copyOfRange(pos, pos + L_DICTITLE)
+            dictitle = headerBlock.decodeToString(pos, pos + L_DICTITLE)
             pos += L_DICTITLE
-            dictitle = String(dictitlebuff, charset)
             version = readShortLE(headerBlock, pos)
             pos += 2
             if (version.toInt() and 0xFF00 == 0x0500 || version.toInt() and 0xFF00 == 0x0600) {

@@ -554,7 +554,7 @@ internal class Index(
                 if (len > 0) {
                     if (len * m_blocksize > 0x200) {
                         pbuf = ByteArray(m_blocksize * len)
-                        System.arraycopy(buff, 0, pbuf, 0, 0x200)
+                        buff.copyInto(destination = pbuf, destinationOffset = 0, startIndex = 0, endIndex = 0x200)
                         val extraOffset = offset + 0x200L
                         val extraLen = len * m_blocksize - 0x200
                         if (!readAt(extraOffset, pbuf, 0x200, extraLen)) {
@@ -894,8 +894,7 @@ internal class Index(
         var mIrreg: HashMap<String, String>? = null
 
         fun decodeToString(array: ByteArray, pos: Int, len: Int): String {
-            val slice = ByteArray(len)
-            System.arraycopy(array, pos, slice, 0, len)
+            val slice = array.copyOfRange(pos, pos + len)
             return Bocu1.decode(slice)
         }
 
