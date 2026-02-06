@@ -237,8 +237,8 @@ object Bocu1 {
         var prev = BOCU1_ASCII_PREV
         var i = 0
         while (i < input.length) {
-            val c = input.codePointAt(i)
-            i += Character.charCount(c)
+            val c = input.codePointAtCompat(i)
+            i += codePointWidth(c)
             if (c <= 0x20) {
                 if (c != 0x20) {
                     prev = BOCU1_ASCII_PREV
@@ -356,6 +356,21 @@ object Bocu1 {
             sb.append(lead.toChar())
             sb.append(trail.toChar())
         }
+    }
+
+    private fun String.codePointAtCompat(index: Int): Int {
+        val c1 = this[index].code
+        if (c1 in 0xD800..0xDBFF && index + 1 < length) {
+            val c2 = this[index + 1].code
+            if (c2 in 0xDC00..0xDFFF) {
+                return ((c1 - 0xD800) shl 10) + (c2 - 0xDC00) + 0x10000
+            }
+        }
+        return c1
+    }
+
+    private fun codePointWidth(codePoint: Int): Int {
+        return if (codePoint >= 0x10000) 2 else 1
     }
 
     private class ByteArrayBuilder(initialCapacity: Int = 128) {
