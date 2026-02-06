@@ -1,7 +1,7 @@
 package jp.sblo.pandora.dice
 
 import okio.FileHandle
-import java.io.IOException
+import okio.IOException
 import kotlin.collections.LinkedHashMap
 
 class IndexCache(

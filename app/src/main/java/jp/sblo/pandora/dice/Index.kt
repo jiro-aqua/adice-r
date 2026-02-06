@@ -2,12 +2,7 @@ package jp.sblo.pandora.dice
 
 import okio.FileHandle
 import okio.FileSystem
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
-import kotlin.collections.ArrayList
-import kotlin.collections.HashMap
-import kotlin.collections.LinkedHashMap
+import okio.IOException
 
 internal class Index(
     filename: String,
@@ -115,10 +110,16 @@ internal class Index(
 
             if (indexcache != null) {
                 try {
-                    val fis: FileInputStream = indexcache.getInput()
                     val buff = ByteArray((m_nindex + 1) * 4)
-                    val readlen = fis.read(buff)
-                    fis.close()
+                    val readlen = indexcache.getInput().use { source ->
+                        var total = 0
+                        while (total < buff.size) {
+                            val read = source.read(buff, total, buff.size - total)
+                            if (read == -1) break
+                            total += read
+                        }
+                        total
+                    }
 
                     if (readlen == buff.size) {
                         val indexlen = m_nindex
@@ -164,9 +165,10 @@ internal class Index(
 
                     if (indexcache != null) {
                         try {
-                            val fos: FileOutputStream = indexcache.getOutput()
-                            fos.write(buff, 0, buff.size)
-                            fos.close()
+                            indexcache.getOutput().use { sink ->
+                                sink.write(buff, 0, buff.size)
+                                sink.flush()
+                            }
                         } catch (_: IOException) {
                         }
                     }

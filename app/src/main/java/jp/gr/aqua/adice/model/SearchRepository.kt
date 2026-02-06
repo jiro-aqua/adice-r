@@ -11,10 +11,6 @@ import jp.sblo.pandora.dice.IdicResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.*
-import kotlin.collections.ArrayList
-import kotlin.collections.set
 
 class SearchRepository {
     private var mInitialized = false
@@ -30,7 +26,6 @@ class SearchRepository {
     private lateinit var mStartPage: String
     private lateinit var mFooter: String
     private lateinit var mDescription: String
-    private lateinit var cacheDir: File
     private var transTextSize: Int = 0
 
     fun initialize() {
@@ -279,7 +274,6 @@ class SearchRepository {
         mStartPage = ContextModel.assets.open("start.html").bufferedReader(charset = Charsets.UTF_8).readText()
         phoneticFont = Typeface.createFromAsset(ContextModel.assets, "DoulosSILR.ttf")
         transTextSize = ContextModel.resources.getInteger(R.integer.transTextSize)
-        cacheDir = ContextModel.cacheDir
     }
 
     companion object {

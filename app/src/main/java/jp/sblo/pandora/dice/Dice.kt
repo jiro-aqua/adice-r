@@ -1,9 +1,8 @@
 package jp.sblo.pandora.dice
 
 import okio.FileSystem
+import okio.IOException
 import okio.buffer
-import java.io.FileNotFoundException
-import java.io.IOException
 import kotlin.collections.ArrayList
 import kotlin.collections.HashMap
 
@@ -14,7 +13,6 @@ internal class Dice : Idice {
     override fun open(filename: String): IdicInfo? {
         var ret: IdicInfo? = null
         val headerSize = 256
-        val header: Header
 
         // 辞書の重複をチェック
         for (i in 0 until dicNum) {
@@ -29,30 +27,33 @@ internal class Dice : Idice {
                 val headerBytes = ByteArray(headerSize)
                 try {
                     source.readFully(headerBytes)
-                    header = Header()
-                    if (header.load(headerBytes) != 0) {
-                        // Unicode辞書 かつ ver6以上のみ許容
-                        if ((header.version.toInt() and 0xFF00) < 0x0600 || header.os.toInt() != 0x20) {
-                            throw FileNotFoundException() // bad dictionary
-                        }
-                        val unicode = true
-                        val dic = Index(
-                            filename,
-                            header.header_size + header.extheader,
-                            header.block_size * header.index_block,
-                            header.nindex2,
-                            header.index_blkbit,
-                            header.block_size.toInt(),
-                            unicode
-                        )
-                        mIndex.add(dic)
-                        dic.setIrreg(mIrreg)
-                        ret = dic
-                    }
                 } catch (_: IOException) {
+                    return@use
                 }
+
+                val header = Header()
+                if (header.load(headerBytes) == 0) {
+                    return@use
+                }
+                // Unicode辞書 かつ ver6以上のみ許容
+                if ((header.version.toInt() and 0xFF00) < 0x0600 || header.os.toInt() != 0x20) {
+                    return@use
+                }
+                val unicode = true
+                val dic = Index(
+                    filename,
+                    header.header_size + header.extheader,
+                    header.block_size * header.index_block,
+                    header.nindex2,
+                    header.index_blkbit,
+                    header.block_size.toInt(),
+                    unicode
+                )
+                mIndex.add(dic)
+                dic.setIrreg(mIrreg)
+                ret = dic
             }
-        } catch (_: FileNotFoundException) {
+        } catch (_: IOException) {
         }
 
         return ret

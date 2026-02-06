@@ -7,13 +7,15 @@ import jp.sblo.pandora.dice.IIndexCacheFile
 import jp.sblo.pandora.dice.IdicInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileNotFoundException
-import java.io.FileOutputStream
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.source
 
 class DictionaryRepository {
     private val mDice = DiceFactory.getInstance()
+    private val fileSystem = FileSystem.SYSTEM
 
     private suspend fun createIndex(dicname: String, english: Boolean, defname: String) : Boolean
     {
@@ -28,19 +30,13 @@ class DictionaryRepository {
 
                 // インデクス作成
                 if (!dicinfo.readIndexBlock(object : IIndexCacheFile {
-                            val path = "${ContextModel.cacheDir}/$cachename"
+                            private val file = ContextModel.cacheDir / cachename
 
-                            @Throws(FileNotFoundException::class)
-                            override fun getInput(): FileInputStream {
-                                return FileInputStream(path)
-                            }
+                            override fun getInput() = fileSystem.source(file).buffer()
 
-                            @Throws(FileNotFoundException::class)
-                            override fun getOutput(): FileOutputStream {
-                                return FileOutputStream(path)
-                            }
+                            override fun getOutput() = fileSystem.sink(file).buffer()
                         })) {
-                    mDice!!.close(dicinfo)
+                    mDice.close(dicinfo)
                 } else {
                     failed = false
                     PreferenceRepository().setDefaultSettings(dicname, defname, english)
@@ -63,10 +59,14 @@ class DictionaryRepository {
                 }
                 cursor!!.close()
 
-                val dicFile = File(ContextModel.filesDir, displayName)
-                cr.openInputStream(uri)?.copyTo(FileOutputStream(dicFile))
+                val dicFile = ContextModel.filesDir / displayName
+                cr.openInputStream(uri)?.use { input ->
+                    fileSystem.sink(dicFile).buffer().use { sink ->
+                        sink.writeAll(input.source())
+                    }
+                }
                 cursor.close()
-                addDictionary(dicFile.absolutePath, false, dicFile.nameWithoutExtension)
+                addDictionary(dicFile.toString(), false, dicFile.nameWithoutExtension())
             } catch (e: Throwable) {
                 e.printStackTrace()
                 false to ""
@@ -105,9 +105,9 @@ class DictionaryRepository {
         // 一覧を更新
         writeDictionary()
         // インデクスファイル削除
-        indexCacheFilename(name).delete()
+        fileSystem.delete(indexCacheFilename(name), mustExist = false)
         // 辞書削除
-        File(name).delete()
+        fileSystem.delete(name.toSystemPath(), mustExist = false)
         // プレファレンスから削除
         PreferenceRepository().removeDic(name)
     }
@@ -115,23 +115,27 @@ class DictionaryRepository {
     // 辞書一覧取得
     fun getDicList()  = List<IdicInfo>(mDice.dicNum) { mDice.getDicInfo(it) }
 
-    private fun indexCacheFilename(name:String) = File( ContextModel.cacheDir.toString() ,  name.replace("/", ".") + ".idx" )
+    private fun indexCacheFilename(name:String): Path {
+        val cacheName = name.replace('/', '.').replace('\\', '.') + ".idx"
+        return ContextModel.cacheDir / cacheName
+    }
 
     fun indexCacheAccessor(name : String) : IIndexCacheFile {
         return object : IIndexCacheFile {
             private val file = indexCacheFilename(name)
 
-            @Throws(FileNotFoundException::class)
-            override fun getInput(): FileInputStream {
-                return file.inputStream()
-            }
+            override fun getInput() = fileSystem.source(file).buffer()
 
-            @Throws(FileNotFoundException::class)
-            override fun getOutput(): FileOutputStream {
-                return file.outputStream()
-            }
+            override fun getOutput() = fileSystem.sink(file).buffer()
         }
     }
 
-}
+    private fun Path.nameWithoutExtension(): String {
+        val filename = name
+        val dot = filename.lastIndexOf('.')
+        return if (dot <= 0) filename else filename.substring(0, dot)
+    }
 
+    private fun String.toSystemPath(): Path = replace('\\', '/').toPath()
+
+}

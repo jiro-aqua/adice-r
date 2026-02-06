@@ -1,13 +1,10 @@
 package jp.sblo.pandora.dice
 
-import java.io.FileInputStream
-import java.io.FileNotFoundException
-import java.io.FileOutputStream
+import okio.BufferedSink
+import okio.BufferedSource
 
 interface IIndexCacheFile {
-    @Throws(FileNotFoundException::class)
-    fun getInput(): FileInputStream
+    fun getInput(): BufferedSource
 
-    @Throws(FileNotFoundException::class)
-    fun getOutput(): FileOutputStream
+    fun getOutput(): BufferedSink
 }
